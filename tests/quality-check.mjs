@@ -22,6 +22,7 @@ new vm.Script(app, { filename: "app.js" });
 new vm.Script(gas, { filename: "Code.gs" });
 assert.match(app, /gasUrl:\s*"https:\/\/script\.google\.com\/macros\/s\/[^"]+\/exec"/, "GAS /exec URL must be configured");
 assert.match(app, /AblyPubSub\.createClient/, "Ably Pub/Sub v3 device client missing");
+assert.match(app, /if\(!state\.pc \|\| !state\.pc\.remoteDescription\)\s*\{\s*if\(state\.pendingIce\.length<64\)state\.pendingIce\.push\(d\.candidate\)/, "ICE arriving while an incoming call is ringing must be queued");
 assert.doesNotMatch(app, /Ably\.Realtime|ably\.min-2/, "legacy Ably v2 API detected");
 assert.doesNotMatch(app, /ABLY_API_KEY|SECRET/i, "secret-like key name found in frontend");
 assert.match(app, /stun:stun\.l\.google\.com/, "STUN config missing");
