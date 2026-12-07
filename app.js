@@ -132,8 +132,10 @@ async function startCall(mode){
     const peer=await getPeer();
     if(!peer){notify("同じルームに相手が1人だけ参加している必要があります。");return;}
     state.peerId=peer;state.callId=crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random();
+    const thisCallId=state.callId;
     state.mode=mode;setCallButtons(true);ui.callStatus.textContent="端末を準備しています…";
     await prepareConnection(mode);
+    if(state.callId!==thisCallId){await endCall(false);return;}
     const offer=await state.pc.createOffer();
     await state.pc.setLocalDescription(offer);
     await send("offer",peer,{description:state.pc.localDescription,mode});
@@ -159,9 +161,12 @@ async function receiveOffer(d){
 }
 async function acceptCall(){
   const d=state.pendingOffer;if(!d||d.callId!==state.callId)return;
+  const thisCallId=state.callId;
+  clearTimeout(state.ringTimer);state.ringTimer=null;
   ui.overlay.classList.add("hidden");
   try{
     await prepareConnection(state.mode);
+    if(state.callId!==thisCallId||state.pendingOffer!==d){await endCall(false);return;}
     await state.pc.setRemoteDescription(d.description);
     await flushIce();
     const answer=await state.pc.createAnswer();await state.pc.setLocalDescription(answer);
