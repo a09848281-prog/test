@@ -24,7 +24,7 @@ assert.match(app, /PASTE_YOUR_GAS_WEB_APP_URL_HERE/, "GAS URL placeholder should
 assert.doesNotMatch(app, /ABLY_API_KEY|SECRET/i, "secret-like key name found in frontend");
 assert.match(app, /stun:stun\.l\.google\.com/, "STUN config missing");
 assert.doesNotMatch(app, /turns?:/i, "TURN URL unexpectedly configured");
-assert.match(app, /call:\\"\+room|call:\\" \+ room/, "room-scoped channel construction missing");
+assert.ok(app.includes('channels.get("call:"+room)'), "room-scoped channel construction missing");
 assert.match(gas, /getScriptProperties\(\)\.getProperty\("ABLY_API_KEY"\)/, "GAS must read API key from Script Properties");
 assert.match(gas, /ttl:\s*900000/, "15-minute token TTL missing");
 assert.match(css, /@media\(max-width:620px\)/, "mobile layout rule missing");
