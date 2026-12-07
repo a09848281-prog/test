@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f7fb">
+  <meta name="description" content="AblyとWebRTCを使う1対1音声・ビデオ通話">
+  <title>Call Web — 1対1通話</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<main class="shell">
+  <header class="topbar">
+    <div class="logo" aria-hidden="true">C</div>
+    <div><h1>Call Web</h1><p>ブラウザ同士の1対1通話</p></div>
+    <span id="connectionBadge" class="badge">未接続</span>
+  </header>
+  <section class="panel">
+    <h2>ルーム</h2>
+    <label for="roomInput">招待コード（12〜40文字）</label>
+    <div class="room-row">
+      <input id="roomInput" minlength="12" maxlength="40" autocomplete="off" placeholder="24文字以上のランダム文字列を推奨">
+      <button id="joinButton" class="button primary">参加</button>
+      <button id="leaveRoomButton" class="button secondary" disabled>退出</button>
+    </div>
+    <p class="hint">相手と同じコードを入力してください。公開の場所に貼らないでください。</p>
+    <p id="roomStatus" role="status" aria-live="polite">未参加</p>
+    <div class="peer-line"><span>相手</span><strong id="peerStatus">未確認</strong></div>
+  </section>
+  <section class="panel">
+    <h2>通話</h2>
+    <div class="video-grid">
+      <div class="video-card"><video id="remoteVideo" autoplay playsinline></video><div id="remotePlaceholder" class="placeholder">相手の映像 / 音声</div><span class="video-label">相手</span></div>
+      <div class="video-card"><video id="localVideo" autoplay playsinline muted></video><div id="localPlaceholder" class="placeholder">自分の映像</div><span class="video-label">自分</span></div>
+    </div>
+    <div class="call-state"><span id="callStatus" role="status" aria-live="polite">通話していません</span><span id="callTimer">00:00</span></div>
+    <div class="controls">
+      <button id="audioCallButton" class="button primary" disabled>📞 音声で発信</button>
+      <button id="videoCallButton" class="button primary" disabled>🎥 ビデオで発信</button>
+      <button id="muteButton" class="button secondary" disabled>🎙️ マイクOFF</button>
+      <button id="cameraButton" class="button secondary" disabled>📷 カメラOFF</button>
+      <button id="hangupButton" class="button danger" disabled>通話終了</button>
+    </div>
+    <p class="hint">HTTPSとカメラ・マイクの許可が必要です。TURN未使用のため、ネットワークによっては接続できません。</p>
+  </section>
+  <details class="panel"><summary>接続診断</summary><dl>
+    <div><dt>ICE状態</dt><dd id="iceState">—</dd></div>
+    <div><dt>候補タイプ</dt><dd id="candidateType">—</dd></div>
+    <div><dt>経路</dt><dd id="candidatePair">—</dd></div>
+    <div><dt>RTT</dt><dd id="rttValue">—</dd></div>
+  </dl></details>
+  <footer>WebRTC P2P · Ably signaling · TURNなし · <span id="appVersion">v0.2.0</span></footer>
+</main>
+<div id="incomingOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="incomingTitle">
+  <div class="dialog"><h2 id="incomingTitle">着信</h2><p id="incomingDescription">通話の着信です。</p>
+    <div class="actions"><button id="rejectIncomingButton" class="button danger">拒否</button><button id="acceptIncomingButton" class="button primary">応答</button></div>
+  </div>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="https://cdn.ably.com/lib/ably.min-2.js"></script>
+<script src="./app.js" defer></script>
+</body>
+</html>
