@@ -278,7 +278,7 @@ function toggleCamera(){
 async function cleanupAbly(){
   if(state.channel){try{await state.channel.presence.leave();}catch(_){}}
   if(state.ably){try{state.ably.close();}catch(_){}}
-  state.channel=null;state.ably=null;state.joined=false;state.peerId=null;
+  state.channel=null;state.ably=null;state.joined=false;state.peerId=null;state.availablePeerId=null;
 }
 async function leaveRoom(){
   await endCall(true);await cleanupAbly();state.room="";
