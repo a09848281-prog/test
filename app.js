@@ -138,10 +138,10 @@ async function startCall(mode){
     if(state.callId!==thisCallId){await endCall(false);return;}
     const offer=await state.pc.createOffer();
     await state.pc.setLocalDescription(offer);
-    await send("offer",peer,{description:state.pc.localDescription,mode});
-    ui.callStatus.textContent="呼び出し中…";
     const id=state.callId;
     state.ringTimer=setTimeout(()=>{if(state.callId===id){notify("応答がありませんでした。");endCall(true);}},45000);
+    ui.callStatus.textContent="呼び出し中…";
+    await send("offer",peer,{description:state.pc.localDescription,mode});
   }catch(e){console.error(e);notify("発信できません: "+friendlyError(e));await endCall(false);}
 }
 async function receiveOffer(d){
