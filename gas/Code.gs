@@ -14,12 +14,17 @@ function doGet(e) {
   if (!/^[A-Za-z0-9_-]{8,80}$/.test(clientId)) return jsonp_(cb, null, "invalid_client_id");
   try {
     const apiKey = PropertiesService.getScriptProperties().getProperty("ABLY_API_KEY");
-    if (!apiKey || !/^[A-Za-z0-9._-]+:[A-Za-z0-9._-]+$/.test(apiKey)) throw new Error("ABLY_API_KEY missing or malformed");
+    // Do not restrict the secret to a guessed character set. The full key is
+    // sent only to Ably over HTTPS using Basic authentication.
+    const separator = apiKey ? apiKey.indexOf(":") : -1;
+    if (separator <= 0 || separator === apiKey.length - 1) {
+      throw new Error("ABLY_API_KEY missing or malformed");
+    }
+    const keyName = apiKey.substring(0, separator);
     const cache = CacheService.getScriptCache();
     const throttleKey = "token_" + clientId;
     if (cache.get(throttleKey)) return jsonp_(cb, null, "rate_limited");
     cache.put(throttleKey, "1", 3);
-    const keyName = apiKey.split(":")[0];
     const capability = {};
     capability["call:" + room] = ["publish", "subscribe", "presence"];
     const tokenRequest = {
@@ -30,6 +35,8 @@ function doGet(e) {
       timestamp: Date.now(),
       nonce: Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, "")
     };
+    // Ably accepts an unsigned TokenRequest when the server authenticates
+    // this request with HTTP Basic auth. Never expose apiKey to the browser.
     const response = UrlFetchApp.fetch("https://rest.ably.io/keys/" + encodeURIComponent(keyName) + "/requestToken", {
       method: "post",
       contentType: "application/json",
@@ -38,7 +45,7 @@ function doGet(e) {
       muteHttpExceptions: true
     });
     if (response.getResponseCode() < 200 || response.getResponseCode() >= 300) {
-      console.error("Ably token request failed: " + response.getResponseCode());
+      console.error("Ably token request failed: " + response.getResponseCode() + " " + response.getContentText().slice(0, 500));
       throw new Error("Ably token request failed");
     }
     const result = JSON.parse(response.getContentText());

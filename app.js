@@ -6,7 +6,7 @@ const CONFIG = Object.freeze({
     { urls: "stun:stun.l.google.com:19302" },
     { urls: "stun:stun1.l.google.com:19302" }
   ],
-  version: "0.2.0"
+  version: "0.3.0"
 });
 const $ = id => document.getElementById(id);
 const ui = {
@@ -65,14 +65,13 @@ async function joinRoom(){
   if(state.joined || ui.join.disabled)return;
   const room=ui.room.value.trim();
   if(!validRoom(room)){notify("ルームIDは半角英数字・_・-の12〜40文字です。");ui.room.focus();return;}
-  if(!window.Ably?.Realtime){notify("Ably SDKを読み込めません。通信を確認してください。");return;}
+  if(!window.AblyPubSub?.createClient){notify("Ably Pub/Sub v3 SDKを読み込めません。通信を確認してください。");return;}
   if(!window.isSecureContext){notify("HTTPSで開いてください。");return;}
   ui.join.disabled=true;badge("接続中");ui.roomStatus.textContent="Ablyに接続しています…";state.room=room;
   try{
-    state.ably=new Ably.Realtime({
+    state.ably=AblyPubSub.createClient({
       clientId:state.clientId,
-      authCallback:(_params,callback)=>tokenRequest(room,callback),
-      disconnectedRetryTimeout:2000,suspendedRetryTimeout:5000
+      authCallback:(_params,callback)=>tokenRequest(room,callback)
     });
     state.ably.connection.on("connected",()=>{badge(state.joined?"ルーム参加中":"接続中",true);refreshPresence();});
     state.ably.connection.on("disconnected",()=>{badge("再接続中");ui.roomStatus.textContent="Ably再接続中…";});
@@ -215,17 +214,24 @@ async function receiveAnswer(d){
   await state.pc.setRemoteDescription(d.description);await flushIce();
 }
 async function receiveIce(d){
-  if(!d.candidate)return;
-  if(!state.pc||d.callId!==state.callId){
-    const q=state.earlyIce.get(d.callId)||[];
-    if(q.length<64)q.push({from:d.from,candidate:d.candidate});
-    state.earlyIce.set(d.callId,q);
-    while(state.earlyIce.size>4)state.earlyIce.delete(state.earlyIce.keys().next().value);
+  if(!d.candidate || typeof d.callId!=="string" || typeof d.from!=="string")return;
+  // ICE can arrive before the user accepts an incoming call. Once the offer
+  // has established callId/peerId, queue candidates in pendingIce even when
+  // the RTCPeerConnection has not been created yet.
+  if(d.callId===state.callId){
+    if(d.from!==state.peerId)return;
+    if(!state.pc || !state.pc.remoteDescription){
+      if(state.pendingIce.length<64)state.pendingIce.push(d.candidate);
+      return;
+    }
+    await state.pc.addIceCandidate(d.candidate);
     return;
   }
-  if(d.from!==state.peerId)return;
-  if(!state.pc.remoteDescription){if(state.pendingIce.length<64)state.pendingIce.push(d.candidate);return;}
-  await state.pc.addIceCandidate(d.candidate);
+  // Candidates that arrive before their offer are held briefly by callId.
+  const q=state.earlyIce.get(d.callId)||[];
+  if(q.length<64)q.push({from:d.from,candidate:d.candidate});
+  state.earlyIce.set(d.callId,q);
+  while(state.earlyIce.size>4)state.earlyIce.delete(state.earlyIce.keys().next().value);
 }
 async function flushIce(){
   if(!state.pc?.remoteDescription)return;
