@@ -10,7 +10,7 @@ const css = readFileSync("style.css", "utf8");
 assert.match(html, /<!doctype html>/i, "DOCTYPE missing");
 assert.match(html, /<html lang="ja">/, "Japanese lang missing");
 assert.match(html, /name="viewport"/, "viewport missing");
-assert.match(html, /https:\/\/cdn\.ably\.com\/lib\/ably\.min-2\.js/, "Ably SDK missing");
+assert.match(html, /https:\/\/cdn\.ably\.com\/lib\/ably\.min-3\.js/, "Ably SDK missing");
 
 const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
 assert.equal(new Set(ids).size, ids.length, "duplicate HTML id found");
@@ -20,7 +20,7 @@ assert.deepEqual(missing, [], "JS references missing HTML IDs");
 
 new vm.Script(app, { filename: "app.js" });
 new vm.Script(gas, { filename: "Code.gs" });
-assert.match(app, /PASTE_YOUR_GAS_WEB_APP_URL_HERE/, "GAS URL placeholder should remain until setup");
+assert.match(app, /gasUrl:\s*"https:\/\/script\\.google\\.com\/macros\/s\/[^"]+\/exec"/, "GAS /exec URL must be configured");
 assert.doesNotMatch(app, /ABLY_API_KEY|SECRET/i, "secret-like key name found in frontend");
 assert.match(app, /stun:stun\.l\.google\.com/, "STUN config missing");
 assert.doesNotMatch(app, /turns?:/i, "TURN URL unexpectedly configured");
