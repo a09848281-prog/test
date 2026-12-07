@@ -1,7 +1,7 @@
 (() => {
 "use strict";
 const CONFIG = Object.freeze({
-  gasUrl: "PASTE_YOUR_GAS_WEB_APP_URL_HERE",
+  gasUrl: "https://script.google.com/macros/s/AKfycbymiOdxHkJXjPS1E_q1I8FdQqPGlef3NAdb_X-n-H6usC3WhktO_jiXE4td1-NyFvum/exec",
   iceServers: [
     { urls: "stun:stun.l.google.com:19302" },
     { urls: "stun:stun1.l.google.com:19302" }
