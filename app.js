@@ -20,7 +20,7 @@ const ui = {
   accept:$("acceptIncomingButton"), reject:$("rejectIncomingButton"), toast:$("toast"), version:$("appVersion")
 };
 const state = {
-  clientId:makeClientId(), ably:null, channel:null, room:"", joined:false, peerId:null,
+  clientId:makeClientId(), ably:null, channel:null, room:"", joined:false, peerId:null, availablePeerId:null,
   pc:null, localStream:null, remoteStream:null, callId:null, mode:null, pendingOffer:null,
   pendingIce:[], earlyIce:new Map(), ringTimer:null, callStarted:0, clock:null, stats:null,
   ending:false, muted:false, cameraOff:false
@@ -94,7 +94,7 @@ async function refreshPresence(){
   try{
     const members=await state.channel.presence.get();
     const peers=members.filter(m=>m.clientId!==state.clientId);
-    state.peerId=peers.length===1?peers[0].clientId:null;
+    state.availablePeerId=peers.length===1?peers[0].clientId:null;
     ui.peerStatus.textContent=peers.length===0?"待機中":peers.length===1?"オンライン": "参加者が多すぎます（"+peers.length+"人）";
   }catch(e){console.warn("presence",e);ui.peerStatus.textContent="確認できません";}
 }
