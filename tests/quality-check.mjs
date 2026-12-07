@@ -29,7 +29,7 @@ assert.doesNotMatch(app, /turns?:/i, "TURN URL unexpectedly configured");
 assert.ok(app.includes('channels.get("call:"+room)'), "room-scoped channel construction missing");
 assert.match(gas, /getScriptProperties\(\)\.getProperty\("ABLY_API_KEY"\)/, "GAS must read API key from Script Properties");
 assert.match(gas, /separator\s*=\s*apiKey\s*\?\s*apiKey\.indexOf\(":"\)/, "API key must be split at its first colon");
-assert.doesNotMatch(gas, /\[A-Za-z0-9\._-\]\+:[A-Za-z0-9\._-\]\+/, "API key secret must not be restricted to a guessed charset");
+assert.ok(!gas.includes("[A-Za-z0-9._-]+:"), "API key secret must not be restricted to a guessed charset");
 assert.match(gas, /Authorization:\s*"Basic "\s*\+\s*Utilities\.base64Encode\(apiKey\)/, "Ably request must use server-side Basic authentication");
 assert.match(gas, /ttl:\s*900000/, "15-minute token TTL missing");
 assert.match(css, /@media\(max-width:620px\)/, "mobile layout rule missing");
