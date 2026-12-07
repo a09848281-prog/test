@@ -38,12 +38,15 @@
 | 29 | ライフサイクル | Safariがバックグラウンドでタイマーや通信を停止する可能性 | ブラウザ制約。常時通話保証なし |
 | 30 | 品質保証 | 静的テストだけでは実際のAbly認証・2端末通話を保証できない | 実機テストを未合格として明示 |
 
+| 31 | ICE | 着信中、応答前に到着したICE候補が earlyIce に追加され、応答時に読み込んだ pendingIce に反映されない | 修正済み。着信中の同一callId/peerIdの候補を pendingIce に直接キューし、応答後に flushIce で適用 |
+
 ## v0.3.0で実施した修正
 
 - Ably Pub/Sub JavaScript device SDK v3 CDNへ移行。
 - v3の `AblyPubSub.createClient()` を利用。
 - MAUアカウントで必要なclientIdを明示。
 - 品質テストをv3 SDKと設定済みGAS /exec URLの検査に変更。
+- 着信応答前に到着するICE候補の取りこぼしを修正し、回帰チェックを追加。
 - GASのAPIキー形式検査を修正し、秘密値の文字種を不必要に制限しないよう変更。
 - Ablyの公式仕様に従い、GASからBasic認証でTokenRequestを送る構成を明記（Basic認証を使う場合、TokenRequestのMAC署名は必須ではない）。
 
