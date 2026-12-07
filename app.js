@@ -214,17 +214,24 @@ async function receiveAnswer(d){
   await state.pc.setRemoteDescription(d.description);await flushIce();
 }
 async function receiveIce(d){
-  if(!d.candidate)return;
-  if(!state.pc||d.callId!==state.callId){
-    const q=state.earlyIce.get(d.callId)||[];
-    if(q.length<64)q.push({from:d.from,candidate:d.candidate});
-    state.earlyIce.set(d.callId,q);
-    while(state.earlyIce.size>4)state.earlyIce.delete(state.earlyIce.keys().next().value);
+  if(!d.candidate || typeof d.callId!=="string" || typeof d.from!=="string")return;
+  // ICE can arrive before the user accepts an incoming call. Once the offer
+  // has established callId/peerId, queue candidates in pendingIce even when
+  // the RTCPeerConnection has not been created yet.
+  if(d.callId===state.callId){
+    if(d.from!==state.peerId)return;
+    if(!state.pc || !state.pc.remoteDescription){
+      if(state.pendingIce.length<64)state.pendingIce.push(d.candidate);
+      return;
+    }
+    await state.pc.addIceCandidate(d.candidate);
     return;
   }
-  if(d.from!==state.peerId)return;
-  if(!state.pc.remoteDescription){if(state.pendingIce.length<64)state.pendingIce.push(d.candidate);return;}
-  await state.pc.addIceCandidate(d.candidate);
+  // Candidates that arrive before their offer are held briefly by callId.
+  const q=state.earlyIce.get(d.callId)||[];
+  if(q.length<64)q.push({from:d.from,candidate:d.candidate});
+  state.earlyIce.set(d.callId,q);
+  while(state.earlyIce.size>4)state.earlyIce.delete(state.earlyIce.keys().next().value);
 }
 async function flushIce(){
   if(!state.pc?.remoteDescription)return;
