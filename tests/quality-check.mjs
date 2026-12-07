@@ -1,0 +1,33 @@
+import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+import vm from "node:vm";
+
+const html = readFileSync("index.html", "utf8");
+const app = readFileSync("app.js", "utf8");
+const gas = readFileSync("gas/Code.gs", "utf8");
+const css = readFileSync("style.css", "utf8");
+
+assert.match(html, /<!doctype html>/i, "DOCTYPE missing");
+assert.match(html, /<html lang="ja">/, "Japanese lang missing");
+assert.match(html, /name="viewport"/, "viewport missing");
+assert.match(html, /https:\/\/cdn\.ably\.com\/lib\/ably\.min-2\.js/, "Ably SDK missing");
+
+const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
+assert.equal(new Set(ids).size, ids.length, "duplicate HTML id found");
+const refs = [...app.matchAll(/\$\("([^"]+)"\)/g)].map(m => m[1]);
+const missing = [...new Set(refs.filter(id => !ids.includes(id)))];
+assert.deepEqual(missing, [], "JS references missing HTML IDs");
+
+new vm.Script(app, { filename: "app.js" });
+new vm.Script(gas, { filename: "Code.gs" });
+assert.match(app, /PASTE_YOUR_GAS_WEB_APP_URL_HERE/, "GAS URL placeholder should remain until setup");
+assert.doesNotMatch(app, /ABLY_API_KEY|SECRET/i, "secret-like key name found in frontend");
+assert.match(app, /stun:stun\.l\.google\.com/, "STUN config missing");
+assert.doesNotMatch(app, /turns?:/i, "TURN URL unexpectedly configured");
+assert.match(app, /call:\\"\+room|call:\\" \+ room/, "room-scoped channel construction missing");
+assert.match(gas, /getScriptProperties\(\)\.getProperty\("ABLY_API_KEY"\)/, "GAS must read API key from Script Properties");
+assert.match(gas, /ttl:\s*900000/, "15-minute token TTL missing");
+assert.match(css, /@media\(max-width:620px\)/, "mobile layout rule missing");
+
+console.log("Static quality checks passed.");
+console.log(`HTML IDs: ${ids.length}; JavaScript ID references: ${refs.length}`);
